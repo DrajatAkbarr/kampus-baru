@@ -1,0 +1,3 @@
+0 1 * * 0 /path/ke/kampus/backup/full-backup.sh >>$HOME/kampus-backup/cron.log 2>&1
+0 * * * * /path/ke/kampus/backup/binlog-backup.sh >>$HOME/kampus-backup/cron.log 2>&1
+30 3 * * * /path/ke/kampus/backup/rotate.sh >>$HOME/kampus-backup/cron.log 2>&1

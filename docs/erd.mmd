@@ -1,0 +1,74 @@
+erDiagram
+    dosen ||--o{ mata_kuliah : "mengampu"
+    dosen |o--o| users : "akun dosen"
+    mahasiswa |o--o| users : "akun mahasiswa"
+    mahasiswa ||--o{ krs : "mengambil"
+    mata_kuliah ||--o{ krs : "diambil dalam"
+    mata_kuliah ||--o{ pertemuan : "terdiri dari"
+    mahasiswa ||--o{ presensi : "dicatat hadir"
+    mata_kuliah ||--o{ presensi : "dicatat pada"
+
+    dosen {
+        bigint id PK
+        char nidn UK
+        varchar nama
+        varchar prodi
+    }
+    mahasiswa {
+        char nim PK
+        varchar nama
+        varchar jurusan
+        smallint angkatan
+        varchar kota_asal
+        date tanggal_lahir
+    }
+    mata_kuliah {
+        char kode_mk PK
+        varchar nama_mk
+        tinyint sks
+        varchar prodi
+        bigint dosen_id FK
+        tinyint semester
+    }
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password
+        enum role "admin, dosen, mahasiswa"
+        char nim FK
+        bigint dosen_id FK
+    }
+    krs {
+        bigint id PK
+        char nim FK
+        char kode_mk FK
+        varchar periode
+    }
+    pertemuan {
+        bigint id PK
+        char kode_mk FK
+        tinyint pertemuan_ke
+        date tanggal
+        varchar topik
+        enum status "dijadwalkan, selesai"
+    }
+    presensi {
+        bigint id_presensi PK
+        char nim FK
+        char kode_mk FK
+        tinyint pertemuan_ke
+        date tanggal
+        enum status "Hadir, Izin, Sakit, Alpa"
+    }
+    audit_logs {
+        bigint id PK
+        timestamp occurred_at
+        bigint actor_user_id
+        varchar db_user
+        varchar action
+        varchar table_name
+        varchar record_id
+        json old_values
+        json new_values
+    }

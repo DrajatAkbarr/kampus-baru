@@ -1,0 +1,88 @@
+x-app: &app
+  image: kampus-app
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  environment: &app-env
+    APP_NAME: KAMPUS
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_URL: http://localhost:8000
+    APP_KEY: ${APP_KEY:-base64:EeW4dOR53RiRtPv4FObUu3VVU+LrAiP76oTPYp0z12A=}
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_DATABASE: kampus
+    DB_USERNAME: kampus_app
+    DB_PASSWORD: ${DB_PASSWORD:-kampus_dev_password}
+    DB_MIGRATE_USERNAME: kampus_migrator
+    DB_MIGRATE_PASSWORD: ${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: sync
+    PHP_CLI_SERVER_WORKERS: "${PHP_WORKERS:-8}"
+    KAMPUS_THROTTLE_LOGIN: "${KAMPUS_THROTTLE_LOGIN:-10}"
+    KAMPUS_THROTTLE_CHECKOUT: "${KAMPUS_THROTTLE_CHECKOUT:-20}"
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: --log-bin=mysql-bin --binlog-format=ROW --server-id=1 --log-bin-trust-function-creators=1 --innodb-buffer-pool-size=1G --slow-query-log=ON --long-query-time=1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
+      MYSQL_DATABASE: kampus
+      MYSQL_USER: kampus_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-kampus_dev_password}
+      KAMPUS_MIGRATOR_PASSWORD: ${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}
+    ports:
+      - "3308:3306"
+    volumes:
+      - kampus-data:/var/lib/mysql
+      - ./security/00-migrator.sh:/docker-entrypoint-initdb.d/00-migrator.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    <<: *app
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "1"
+
+  admin:
+    <<: *app
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8001"]
+    ports:
+      - "8001:8001"
+    depends_on:
+      app:
+        condition: service_started
+
+  dbsetup:
+    image: mysql:8.4
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
+      DB_PASSWORD: ${DB_PASSWORD:-kampus_dev_password}
+      KAMPUS_MIGRATOR_PASSWORD: ${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}
+      KAMPUS_OPS_OPERATOR_PASSWORD: ${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}
+      KAMPUS_OPS_MANAGER_PASSWORD: ${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}
+      KAMPUS_OPS_AUDITOR_PASSWORD: ${KAMPUS_OPS_AUDITOR_PASSWORD:-ops_auditor_dev_password}
+      KAMPUS_OPS_DBA_PASSWORD: ${KAMPUS_OPS_DBA_PASSWORD:-ops_dba_dev_password}
+    volumes:
+      - ./security/apply.sh:/apply.sh:ro
+    entrypoint: ["bash", "/apply.sh"]
+
+volumes:
+  kampus-data:

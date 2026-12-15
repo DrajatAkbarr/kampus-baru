@@ -1,0 +1,218 @@
+=== A. kampus_app (akun aplikasi, least privilege)
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT COUNT(*) AS jumlah_mk FROM mata_kuliah
+    +-----------+
+    | jumlah_mk |
+    +-----------+
+    |       156 |
+    +-----------+
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: BERHASIL, hasil: BERHASIL)
+    UPDATE presensi SET status = status WHERE id_presensi = 1
+    
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: DITOLAK, hasil: DITOLAK)
+    DROP TABLE presensi
+    ERROR 1142 (42000) at line 1: DROP command denied to user 'kampus_app'@'localhost' for table 'presensi'
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: DITOLAK, hasil: DITOLAK)
+    DELETE FROM presensi WHERE id_presensi = 1
+    ERROR 1142 (42000) at line 1: DELETE command denied to user 'kampus_app'@'localhost' for table 'presensi'
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT user FROM mysql.user
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'kampus_app'@'localhost' for table 'user'
+
+[SESUAI] kampus_app sebagai kampus_app (harapan: DITOLAK, hasil: DITOLAK)
+    CREATE USER hacker IDENTIFIED BY 'x'
+    ERROR 1227 (42000) at line 1: Access denied; you need (at least one of) the CREATE USER privilege(s) for this operation
+
+=== B. ops_operator (staf akademik: baca presensi, ubah kolom status saja)
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT nim, kode_mk, pertemuan_ke, status FROM presensi ORDER BY id_presensi DESC LIMIT 3
+    +--------------+---------+--------------+--------+
+    | nim          | kode_mk | pertemuan_ke | status |
+    +--------------+---------+--------------+--------+
+    | 108072430816 | MK0029  |           15 | Hadir  |
+    | 108072430816 | MK0029  |           14 | Hadir  |
+    | 108072430816 | MK0029  |           13 | Hadir  |
+    +--------------+---------+--------------+--------+
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: BERHASIL, hasil: BERHASIL)
+    UPDATE presensi SET status = status WHERE id_presensi = 1
+    
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    UPDATE presensi SET nim = '000000000000' WHERE id_presensi = 1
+    ERROR 1143 (42000) at line 1: UPDATE command denied to user 'ops_operator'@'localhost' for column 'nim' in table 'presensi'
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    UPDATE mata_kuliah SET sks = 6 WHERE kode_mk = 'MK0010'
+    ERROR 1142 (42000) at line 1: UPDATE command denied to user 'ops_operator'@'localhost' for table 'mata_kuliah'
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT email, password FROM users LIMIT 1
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_operator'@'localhost' for table 'users'
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT kota_asal, tanggal_lahir FROM mahasiswa LIMIT 1
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_operator'@'localhost' for table 'mahasiswa'
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    DELETE FROM presensi WHERE id_presensi = 1
+    ERROR 1142 (42000) at line 1: DELETE command denied to user 'ops_operator'@'localhost' for table 'presensi'
+
+=== C. ops_manager (pimpinan: hanya view dan kolom terpilih)
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT * FROM v_presensi_harian ORDER BY tanggal DESC LIMIT 3
+    +------------+--------+--------+
+    | tanggal    | status | jumlah |
+    +------------+--------+--------+
+    | 2026-12-18 | Alpa   |    703 |
+    | 2026-12-18 | Izin   |    361 |
+    | 2026-12-18 | Hadir  |   9613 |
+    +------------+--------+--------+
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT * FROM v_rekap_kehadiran WHERE kode_mk = 'MK0010' LIMIT 3
+    +--------------+---------+-----------------+-------+------+-------+------+--------------+
+    | nim          | kode_mk | total_pertemuan | hadir | izin | sakit | alpa | persen_hadir |
+    +--------------+---------+-----------------+-------+------+-------+------+--------------+
+    | 108072560001 | MK0010  |              15 |    14 |    0 |     0 |    1 |         93.3 |
+    | 108072640001 | MK0010  |              15 |    13 |    1 |     1 |    0 |         86.7 |
+    | 108072540001 | MK0010  |              15 |    15 |    0 |     0 |    0 |        100.0 |
+    +--------------+---------+-----------------+-------+------+-------+------+--------------+
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT kode_mk, nama_mk, sks FROM mata_kuliah LIMIT 3
+    +---------+----------------------------+-----+
+    | kode_mk | nama_mk                    | sks |
+    +---------+----------------------------+-----+
+    | MK0001  | Pendidikan Pancasila       |   2 |
+    | MK0002  | Pendidikan Kewarganegaraan |   3 |
+    | MK0003  | Bahasa Indonesia           |   3 |
+    +---------+----------------------------+-----+
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT * FROM presensi LIMIT 1
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_manager'@'localhost' for table 'presensi'
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT email, password FROM users LIMIT 1
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_manager'@'localhost' for table 'users'
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT dosen_id FROM mata_kuliah LIMIT 1
+    ERROR 1143 (42000) at line 1: SELECT command denied to user 'ops_manager'@'localhost' for column 'dosen_id' in table 'mata_kuliah'
+
+=== D. ops_auditor (auditor: hanya baca audit_logs)
+
+[SESUAI] ops_auditor sebagai ops_auditor (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT id, action, table_name, record_id, old_values, new_values FROM audit_logs ORDER BY id DESC LIMIT 4
+    
+
+[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
+    DELETE FROM audit_logs
+    ERROR 1142 (42000) at line 1: DELETE command denied to user 'ops_auditor'@'localhost' for table 'audit_logs'
+
+[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT * FROM presensi LIMIT 1
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_auditor'@'localhost' for table 'presensi'
+
+=== E. ops_dba (WITH GRANT OPTION: boleh meneruskan hak)
+
+[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+    GRANT SELECT ON kampus.v_presensi_harian TO kampus_auditor_role
+    
+
+[SESUAI] ops_auditor sebagai ops_auditor (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT COUNT(*) AS baris FROM v_presensi_harian
+    +-------+
+    | baris |
+    +-------+
+    |   300 |
+    +-------+
+
+[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+    REVOKE SELECT ON kampus.v_presensi_harian FROM kampus_auditor_role
+    
+
+[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT COUNT(*) AS baris FROM v_presensi_harian
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_auditor'@'localhost' for table 'v_presensi_harian'
+
+=== F. REVOKE: cabut UPDATE(status) dari role staf
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: BERHASIL, hasil: BERHASIL)
+    UPDATE presensi SET status = status WHERE id_presensi = 1
+    
+
+[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+    REVOKE UPDATE (status) ON kampus.presensi FROM kampus_staff_role
+    
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    UPDATE presensi SET status = status WHERE id_presensi = 1
+    ERROR 1142 (42000) at line 1: UPDATE command denied to user 'ops_operator'@'localhost' for table 'presensi'
+
+[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+    GRANT UPDATE (status) ON kampus.presensi TO kampus_staff_role
+    
+
+[SESUAI] ops_operator sebagai ops_operator (harapan: BERHASIL, hasil: BERHASIL)
+    UPDATE presensi SET status = status WHERE id_presensi = 1
+    
+=== G. Daftar hak akses (subject, access, object)
++------------+--------------------------+------------------+---------------------+
+| subject    | via                      | access           | object              |
++------------+--------------------------+------------------+---------------------+
+| kampus_app | role kampus_app_role     | SELECT           | sessions            |
+| kampus_app | role kampus_app_role     | INSERT           | sessions            |
+| kampus_app | role kampus_app_role     | UPDATE           | sessions            |
+| kampus_app | role kampus_app_role     | DELETE           | sessions            |
+| kampus_app | role kampus_app_role     | SELECT           | audit_logs          |
+| kampus_app | role kampus_app_role     | INSERT           | audit_logs          |
+| kampus_app | role kampus_app_role     | SELECT           | cache               |
+| kampus_app | role kampus_app_role     | INSERT           | cache               |
+| kampus_app | role kampus_app_role     | UPDATE           | cache               |
+| kampus_app | role kampus_app_role     | DELETE           | cache               |
+| kampus_app | role kampus_app_role     | SELECT           | cache_locks         |
+| kampus_app | role kampus_app_role     | INSERT           | cache_locks         |
+| kampus_app | role kampus_app_role     | UPDATE           | cache_locks         |
+| kampus_app | role kampus_app_role     | DELETE           | cache_locks         |
+| kampus_app | role kampus_app_role     | SELECT           | dosen               |
+| kampus_app | role kampus_app_role     | SELECT           | mahasiswa           |
+| kampus_app | role kampus_app_role     | INSERT           | mahasiswa           |
+| kampus_app | role kampus_app_role     | UPDATE           | mahasiswa           |
+| kampus_app | role kampus_app_role     | DELETE           | mahasiswa           |
+| kampus_app | role kampus_app_role     | SELECT           | pertemuan           |
+| kampus_app | role kampus_app_role     | UPDATE           | pertemuan           |
+| kampus_app | role kampus_app_role     | SELECT           | krs                 |
+| kampus_app | role kampus_app_role     | SELECT           | users               |
+| kampus_app | role kampus_app_role     | INSERT           | users               |
+| kampus_app | role kampus_app_role     | UPDATE           | users               |
+| kampus_app | role kampus_app_role     | SELECT           | mata_kuliah         |
+| kampus_app | role kampus_app_role     | INSERT           | mata_kuliah         |
+| kampus_app | role kampus_app_role     | UPDATE           | mata_kuliah         |
+| kampus_app | role kampus_app_role     | DELETE           | mata_kuliah         |
+| kampus_app | role kampus_app_role     | SELECT           | presensi            |
+| kampus_app | role kampus_app_role     | INSERT           | presensi            |
+| kampus_app | role kampus_app_role     | UPDATE           | presensi            |
+| staf       | role kampus_staff_role   | SELECT           | presensi            |
+| staf       | role kampus_staff_role   | SELECT           | mata_kuliah         |
+| staf       | role kampus_staff_role   | SELECT           | pertemuan           |
+| staf       | role kampus_staff_role   | SELECT           | v_mahasiswa_ringkas |
+| staf       | role kampus_staff_role   | UPDATE(status)   | presensi            |
+| manajer    | role kampus_manager_role | SELECT           | v_rekap_kehadiran   |
+| manajer    | role kampus_manager_role | SELECT           | v_presensi_harian   |
+| manajer    | role kampus_manager_role | SELECT           | v_mahasiswa_ringkas |
+| manajer    | role kampus_manager_role | SELECT(sks)      | mata_kuliah         |
+| manajer    | role kampus_manager_role | SELECT(prodi)    | mata_kuliah         |
+| manajer    | role kampus_manager_role | SELECT(nama_mk)  | mata_kuliah         |
+| manajer    | role kampus_manager_role | SELECT(semester) | mata_kuliah         |
+| manajer    | role kampus_manager_role | SELECT(kode_mk)  | mata_kuliah         |
+| auditor    | role kampus_auditor_role | SELECT           | audit_logs          |
++------------+--------------------------+------------------+---------------------+

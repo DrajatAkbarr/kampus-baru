@@ -1,0 +1,20 @@
+flowchart LR
+    subgraph Klien
+        B1["Browser mahasiswa dan dosen<br/>localhost:8000"]
+        B2["Browser admin<br/>admin.localhost:8001"]
+    end
+    subgraph Aplikasi["Aplikasi Laravel 13 + Inertia + React"]
+        P["Panel publik dan portal<br/>routes/public.php"]
+        A["Panel admin<br/>routes/admin.php"]
+        M["Middleware<br/>auth, role, throttle"]
+        C["Controller + Eloquent / Query Builder<br/>(prepared statements)"]
+    end
+    subgraph Data["MySQL 8.4 InnoDB"]
+        D[("kampus<br/>dosen, mahasiswa, mata_kuliah, users,<br/>krs, pertemuan, presensi, audit_logs")]
+    end
+    G["Artisan kampus:generate<br/>lebih dari 1 juta baris presensi"]
+    B1 --> P --> M
+    B2 --> A --> M
+    M --> C
+    C -->|"user kampus_app (bukan root)"| D
+    G --> D

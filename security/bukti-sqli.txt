@@ -1,0 +1,42 @@
+=== VERSI RENTAN (string digabung langsung ke SQL)
+
+--- input normal: Irfan
+SQL    : SELECT nim, nama, jurusan FROM mahasiswa WHERE nama LIKE '%Irfan%' LIMIT 5
+  {"nim":"108072210054","nama":"Irfan Ardiansyah","jurusan":"Sistem Informasi"}
+  {"nim":"108072210134","nama":"Irfan Permana","jurusan":"Sistem Informasi"}
+  {"nim":"108072210176","nama":"Irfan Kusuma","jurusan":"Sistem Informasi"}
+  {"nim":"108072210197","nama":"Irfan Utami","jurusan":"Sistem Informasi"}
+  {"nim":"108072220029","nama":"Irfan Fauzi","jurusan":"Teknik Elektro"}
+
+--- serangan UNION: membocorkan email dan hash kata sandi admin
+SQL    : SELECT nim, nama, jurusan FROM mahasiswa WHERE nama LIKE '%zzz%' UNION SELECT id, CONCAT(email, ' | ', password), role FROM users WHERE role = 'admin' -- %' LIMIT 5
+  {"nim":"1","nama":"admin@kampus.test | $2y$12$VuN.neBLW3sBPQ12iWhEe.h7CEulk0bEQB/X6FJTf2Dg4kah7Xr1K","jurusan":"admin"}
+
+--- serangan tautologi: ' OR '1'='1
+SQL    : SELECT nim, nama, jurusan FROM mahasiswa WHERE nama LIKE '%' OR '1'='1%' LIMIT 5
+  {"nim":"108072210001","nama":"Raka Kurniawan","jurusan":"Sistem Informasi"}
+  {"nim":"108072210002","nama":"Taufik Santoso","jurusan":"Sistem Informasi"}
+  {"nim":"108072210003","nama":"Tiara Syahputra","jurusan":"Sistem Informasi"}
+  {"nim":"108072210004","nama":"Taufik Simanjuntak","jurusan":"Sistem Informasi"}
+  {"nim":"108072210005","nama":"Siti Nasution","jurusan":"Sistem Informasi"}
+
+=== VERSI AMAN (prepared statement + validasi input)
+
+--- input normal: Irfan
+SQL    : SELECT nim, nama, jurusan FROM mahasiswa WHERE nama LIKE ? LIMIT 5
+  {"nim":"108072210054","nama":"Irfan Ardiansyah","jurusan":"Sistem Informasi"}
+  {"nim":"108072210134","nama":"Irfan Permana","jurusan":"Sistem Informasi"}
+  {"nim":"108072210176","nama":"Irfan Kusuma","jurusan":"Sistem Informasi"}
+  {"nim":"108072210197","nama":"Irfan Utami","jurusan":"Sistem Informasi"}
+  {"nim":"108072220029","nama":"Irfan Fauzi","jurusan":"Teknik Elektro"}
+
+--- serangan UNION yang sama
+SQL    : validasi menolak input
+  (tidak ada baris)
+
+--- serangan tautologi yang sama
+SQL    : validasi menolak input
+  (tidak ada baris)
+
+=== PREPARED STATEMENT SAJA (tanpa validasi), payload dianggap data biasa
+  baris ditemukan: 0
