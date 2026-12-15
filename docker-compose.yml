@@ -76,8 +76,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
       DB_PASSWORD: ${DB_PASSWORD:-kampus_dev_password}
       KAMPUS_MIGRATOR_PASSWORD: ${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}
-      KAMPUS_OPS_OPERATOR_PASSWORD: ${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}
-      KAMPUS_OPS_MANAGER_PASSWORD: ${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}
+      KAMPUS_OPS_OPERATOR_PASSWORD: ${KAMPUS_OPS_OPERATOR_PASSWORD:-operator123}
+      KAMPUS_OPS_MANAGER_PASSWORD: ${KAMPUS_OPS_MANAGER_PASSWORD:-manager123}
     volumes:
       - ./security/apply.sh:/apply.sh:ro
     entrypoint: ["bash", "/apply.sh"]

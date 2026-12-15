@@ -4,8 +4,8 @@ set -euo pipefail
 DB_HOST="${DB_HOST:-db}"
 APP_PASSWORD="${DB_PASSWORD:-kampus_dev_password}"
 MIGRATOR_PASSWORD="${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}"
-OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}"
-MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}"
+OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-operator123}"
+MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-manager123}"
 
 until mysqladmin -h"$DB_HOST" -uroot -p"$MYSQL_ROOT_PASSWORD" ping --silent >/dev/null 2>&1; do sleep 2; done
 

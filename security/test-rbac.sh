@@ -3,8 +3,8 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}"
-MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}"
+OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-operator123}"
+MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-manager123}"
 APP_PASSWORD="$(docker compose exec -T app printenv DB_PASSWORD | tr -d "\r\n")"
 ROOT_PASSWORD="$(docker compose exec -T db printenv MYSQL_ROOT_PASSWORD | tr -d "\r\n")"
 
