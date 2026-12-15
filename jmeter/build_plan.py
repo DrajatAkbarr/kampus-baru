@@ -117,7 +117,7 @@ def csv_data(name, filename, variables):
         f'<CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname={quoteattr(name)} enabled="true">'
         f'{prop("stringProp", "delimiter", ",")}'
         f'{prop("stringProp", "fileEncoding", "UTF-8")}'
-        f'{prop("stringProp", "filename", "${__P(data_dir)}/" + filename)}'
+        f'{prop("stringProp", "filename", "${__P(data_dir,contoh-data)}/" + filename)}'
         f'{prop("boolProp", "ignoreFirstLine", "false")}'
         f'{prop("boolProp", "quotedData", "false")}'
         f'{prop("boolProp", "recycle", "true")}'

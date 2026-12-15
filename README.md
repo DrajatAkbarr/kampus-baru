@@ -229,6 +229,17 @@ Semua berkas ada di `jmeter/`. JMeter dijalankan non-GUI terhadap backend (HTTP)
 
 Komposisi mengikuti perilaku nyata: kebanyakan pengguna membaca dan mencari, sedikit membuka laporan, sebagian dosen mengisi presensi. Think time acak 1 sampai 3 detik. Parameter dibaca dari CSV yang dibuat dari tabel besar oleh `jmeter/prepare.sh`. Token CSRF diambil dari cookie `XSRF-TOKEN`. Setiap request punya assertion kode 200 dan isi halaman.
 
+Rencana uji siap pakai ada di `jmeter/rencana-uji.jmx` (profil 25 thread, ramp-up 30 detik, durasi 150 detik) beserta data contohnya di `jmeter/contoh-data/`. Bisa dibuka di JMeter GUI untuk dilihat, dan dijalankan non-GUI tanpa skrip:
+
+```
+KAMPUS_THROTTLE_LOGIN=100000 KAMPUS_THROTTLE_CHECKOUT=100000 docker compose up -d
+jmeter -n -t jmeter/rencana-uji.jmx -l hasil.jtl -e -o laporan -JCookieManager.save.cookies=true
+```
+
+Batas request dilonggarkan lewat variabel di baris pertama agar login berulang dari satu alamat tidak ditolak (bawaan 10 per menit). Parameter `-Jpublic_port`, `-Jadmin_port`, `-Jpublic_host`, `-Jadmin_host`, dan `-Jdata_dir` bisa diganti. Jalankan dari folder `kampus-baru` supaya jalur data contoh ditemukan.
+
+Untuk membuat data uji dari tabel yang sebenarnya, membuat rencana dengan jumlah thread lain, atau menjalankan semua profil sekaligus (dengan pemantauan MySQL dan pembersihan otomatis), pakai skrip:
+
 ```
 ./jmeter/run.sh smoke
 ./jmeter/run.sh load
