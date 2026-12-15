@@ -59,11 +59,11 @@ class AdminController extends Controller
                     'mata_kuliah' => DB::table('mata_kuliah')->count(),
                     'presensi' => (int) $status->sum(),
                 ],
-                'status' => $status,
+                'status' => $status->all(),
                 'bulanan' => DB::table('presensi')->selectRaw('status, tanggal, COUNT(*) as n')->groupBy('status', 'tanggal')->get()
                     ->groupBy(fn ($row) => substr($row->tanggal, 0, 7))
                     ->map(fn ($rows, $bulan) => ['bulan' => $bulan, 'total' => $rows->sum('n'), 'hadir' => $rows->where('status', 'Hadir')->sum('n')])
-                    ->sortKeys()->values(),
+                    ->sortKeys()->values()->all(),
             ];
         });
 

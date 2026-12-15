@@ -60,7 +60,7 @@ class PageController extends Controller
                 'prodi' => $d->prodi,
                 'kelas' => $d->mata_kuliah_count,
             ]),
-            'prodi' => Cache::remember('prodi-list', 600, fn () => Dosen::query()->distinct()->orderBy('prodi')->pluck('prodi')),
+            'prodi' => Cache::remember('prodi-list', 600, fn () => Dosen::query()->distinct()->orderBy('prodi')->pluck('prodi')->all()),
             'filters' => ['prodi' => $prodi],
         ]);
     }

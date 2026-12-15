@@ -29,7 +29,7 @@ class ReportController extends Controller
             'alpa' => $alpa,
             'kode_mk' => $kode,
             'periode' => KampusData::PERIODE,
-            'daftar_mk' => Cache::remember('daftar-mk', 600, fn () => DB::table('mata_kuliah')->orderBy('kode_mk')->get(['kode_mk', 'nama_mk'])),
+            'daftar_mk' => Cache::remember('daftar-mk', 600, fn () => DB::table('mata_kuliah')->orderBy('kode_mk')->get(['kode_mk', 'nama_mk'])->map(fn ($row) => (array) $row)->all()),
         ]);
     }
 
@@ -55,9 +55,9 @@ class ReportController extends Controller
                 ->join('mahasiswa as m', 'm.nim', '=', 'p.nim')
                 ->groupBy('m.jurusan')->orderBy('m.jurusan')
                 ->selectRaw("m.jurusan, COUNT(*) as total, ROUND(100 * SUM(p.status = 'Hadir') / COUNT(*), 1) as persen_hadir")
-                ->get(),
-            'matkul' => $matkul,
-            'bulanan' => $bulanan,
+                ->get()->map(fn ($row) => (array) $row)->all(),
+            'matkul' => $matkul->all(),
+            'bulanan' => $bulanan->all(),
         ];
     }
 }
