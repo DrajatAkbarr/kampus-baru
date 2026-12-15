@@ -331,15 +331,13 @@ Skrip dan bukti ada di `security/`. Akun dan role dibuat otomatis oleh `docker c
 | `kampus_app` | `kampus_app_role` | aplikasi saat berjalan: DML terbatas, tanpa DDL |
 | `kampus_migrator` | (ALL pada `kampus.*`) | hanya `artisan migrate` dan generator data |
 | `ops_operator` | `kampus_staff_role` | staf akademik: baca presensi, ubah kolom `status` saja |
-| `ops_manager` | `kampus_manager_role` | pimpinan: hanya view rekap dan kolom mata kuliah terpilih |
-| `ops_auditor` | `kampus_auditor_role` | hanya baca `audit_logs` |
-| `ops_dba` | `kampus_dba_role` | semua hak pada `kampus.*` dengan `WITH GRANT OPTION` |
+| `ops_manager` | `kampus_manager_role` | pimpinan: view rekap, kolom mata kuliah terpilih, dan baca `audit_logs`; hak atas `v_presensi_harian` diberikan dengan `WITH GRANT OPTION` |
 
-Pembuatan role: `CREATE ROLE`, `GRANT ... TO role`, lalu `GRANT role TO user` (lihat `security/apply.sh`). Ganti kata sandi bawaan lewat variabel `KAMPUS_OPS_*_PASSWORD`, `KAMPUS_MIGRATOR_PASSWORD`, dan `DB_PASSWORD`.
+Pembuatan role: `CREATE ROLE`, `GRANT ... TO role`, lalu `GRANT role TO user` (lihat `security/apply.sh`). Ganti kata sandi bawaan lewat variabel `KAMPUS_OPS_OPERATOR_PASSWORD`, `KAMPUS_OPS_MANAGER_PASSWORD`, `KAMPUS_MIGRATOR_PASSWORD`, dan `DB_PASSWORD`.
 
 **View:** `v_mahasiswa_ringkas` (tanpa kota asal dan tanggal lahir), `v_rekap_kehadiran` (rekap per mahasiswa dan mata kuliah), `v_presensi_harian` (ringkasan harian).
 
-**Pembuktian dua arah:** `./security/test-rbac.sh` menjalankan 31 pengujian (hak yang benar berhasil, yang salah ditolak dengan pesan error MySQL), satu skenario `REVOKE` lalu `GRANT` ulang, dan mencetak daftar subject-access-object. Hasil terakhir tersimpan di `security/bukti-rbac.txt` (31 sesuai, 0 tidak sesuai). JMeter dijalankan dengan akun `kampus_app` yang terbatas dan tanpa error.
+**Pembuktian dua arah:** `./security/test-rbac.sh` menjalankan 33 pengujian (hak yang benar berhasil, yang salah ditolak dengan pesan error MySQL), skenario `WITH GRANT OPTION` (manajer meneruskan lalu mencabut hak view), skenario `REVOKE` lalu `GRANT` ulang, dan mencetak daftar subject-access-object. Hasil terakhir tersimpan di `security/bukti-rbac.txt` (33 sesuai, 0 tidak sesuai). JMeter dijalankan dengan akun `kampus_app` yang terbatas dan tanpa error.
 
 **SQL injection:** `docker compose exec -T app php < security/sqli-demo.php` menjalankan pencarian mahasiswa versi rentan (string digabung) dan versi aman (prepared statement dan validasi). Payload `UNION` membocorkan email dan hash admin pada versi rentan dan menghasilkan nol baris pada versi aman; keluaran tersimpan di `security/bukti-sqli.txt`. Aplikasi sebenarnya memakai query builder dengan binding di semua tempat yang menerima input.
 

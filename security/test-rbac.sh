@@ -5,8 +5,6 @@ cd "$(dirname "$0")/.."
 
 OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}"
 MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}"
-AUDITOR_PASSWORD="${KAMPUS_OPS_AUDITOR_PASSWORD:-ops_auditor_dev_password}"
-DBA_PASSWORD="${KAMPUS_OPS_DBA_PASSWORD:-ops_dba_dev_password}"
 APP_PASSWORD="$(docker compose exec -T app printenv DB_PASSWORD | tr -d "\r\n")"
 ROOT_PASSWORD="$(docker compose exec -T db printenv MYSQL_ROOT_PASSWORD | tr -d "\r\n")"
 
@@ -48,24 +46,26 @@ run ops_manager "$MANAGER_PASSWORD" DITOLAK "SELECT email, password FROM users L
 run ops_manager "$MANAGER_PASSWORD" DITOLAK "SELECT dosen_id FROM mata_kuliah LIMIT 1"
 
 echo
-echo "=== D. ops_auditor (auditor: hanya baca audit_logs)"
-run ops_auditor "$AUDITOR_PASSWORD" BERHASIL "SELECT id, action, table_name, record_id, old_values, new_values FROM audit_logs ORDER BY id DESC LIMIT 4"
-run ops_auditor "$AUDITOR_PASSWORD" DITOLAK "DELETE FROM audit_logs"
-run ops_auditor "$AUDITOR_PASSWORD" DITOLAK "SELECT * FROM presensi LIMIT 1"
+echo "=== D. ops_manager membaca audit_logs, tidak boleh mengubahnya"
+run ops_manager "$MANAGER_PASSWORD" BERHASIL "SELECT id, action, table_name, record_id FROM audit_logs ORDER BY id DESC LIMIT 4"
+run ops_manager "$MANAGER_PASSWORD" DITOLAK "DELETE FROM audit_logs"
+run ops_manager "$MANAGER_PASSWORD" DITOLAK "UPDATE audit_logs SET action = 'x' WHERE id = 1"
 
 echo
-echo "=== E. ops_dba (WITH GRANT OPTION: boleh meneruskan hak)"
-run ops_dba "$DBA_PASSWORD" BERHASIL "GRANT SELECT ON kampus.v_presensi_harian TO kampus_auditor_role"
-run ops_auditor "$AUDITOR_PASSWORD" BERHASIL "SELECT COUNT(*) AS baris FROM v_presensi_harian"
-run ops_dba "$DBA_PASSWORD" BERHASIL "REVOKE SELECT ON kampus.v_presensi_harian FROM kampus_auditor_role"
-run ops_auditor "$AUDITOR_PASSWORD" DITOLAK "SELECT COUNT(*) AS baris FROM v_presensi_harian"
+echo "=== E. WITH GRANT OPTION: manajer meneruskan hak view ke role staf, lalu mencabutnya"
+run ops_operator "$OPERATOR_PASSWORD" DITOLAK "SELECT COUNT(*) AS baris FROM v_presensi_harian"
+run ops_manager "$MANAGER_PASSWORD" BERHASIL "GRANT SELECT ON kampus.v_presensi_harian TO kampus_staff_role"
+run ops_operator "$OPERATOR_PASSWORD" BERHASIL "SELECT COUNT(*) AS baris FROM v_presensi_harian"
+run ops_manager "$MANAGER_PASSWORD" BERHASIL "REVOKE SELECT ON kampus.v_presensi_harian FROM kampus_staff_role"
+run ops_operator "$OPERATOR_PASSWORD" DITOLAK "SELECT COUNT(*) AS baris FROM v_presensi_harian"
+run ops_manager "$MANAGER_PASSWORD" DITOLAK "GRANT SELECT ON kampus.presensi TO kampus_staff_role"
 
 echo
 echo "=== F. REVOKE: cabut UPDATE(status) dari role staf"
 run ops_operator "$OPERATOR_PASSWORD" BERHASIL "UPDATE presensi SET status = status WHERE id_presensi = 1"
-run ops_dba "$DBA_PASSWORD" BERHASIL "REVOKE UPDATE (status) ON kampus.presensi FROM kampus_staff_role"
+run root "$ROOT_PASSWORD" BERHASIL "REVOKE UPDATE (status) ON kampus.presensi FROM kampus_staff_role"
 run ops_operator "$OPERATOR_PASSWORD" DITOLAK "UPDATE presensi SET status = status WHERE id_presensi = 1"
-run ops_dba "$DBA_PASSWORD" BERHASIL "GRANT UPDATE (status) ON kampus.presensi TO kampus_staff_role"
+run root "$ROOT_PASSWORD" BERHASIL "GRANT UPDATE (status) ON kampus.presensi TO kampus_staff_role"
 run ops_operator "$OPERATOR_PASSWORD" BERHASIL "UPDATE presensi SET status = status WHERE id_presensi = 1"
 
 echo "=== G. Daftar hak akses (subject, access, object)"
@@ -75,5 +75,4 @@ UNION ALL SELECT 'staf', 'role kampus_staff_role', privilege_type, table_name FR
 UNION ALL SELECT 'staf', 'role kampus_staff_role', CONCAT('UPDATE(', column_name, ')'), table_name FROM information_schema.column_privileges WHERE grantee = \"'kampus_staff_role'@'%'\"
 UNION ALL SELECT 'manajer', 'role kampus_manager_role', privilege_type, table_name FROM information_schema.table_privileges WHERE grantee = \"'kampus_manager_role'@'%'\"
 UNION ALL SELECT 'manajer', 'role kampus_manager_role', CONCAT('SELECT(', column_name, ')'), table_name FROM information_schema.column_privileges WHERE grantee = \"'kampus_manager_role'@'%'\"
-UNION ALL SELECT 'auditor', 'role kampus_auditor_role', privilege_type, table_name FROM information_schema.table_privileges WHERE grantee = \"'kampus_auditor_role'@'%'\"
 " 2>&1 | grep -v "Using a password"

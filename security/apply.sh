@@ -6,8 +6,6 @@ APP_PASSWORD="${DB_PASSWORD:-kampus_dev_password}"
 MIGRATOR_PASSWORD="${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}"
 OPERATOR_PASSWORD="${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}"
 MANAGER_PASSWORD="${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}"
-AUDITOR_PASSWORD="${KAMPUS_OPS_AUDITOR_PASSWORD:-ops_auditor_dev_password}"
-DBA_PASSWORD="${KAMPUS_OPS_DBA_PASSWORD:-ops_dba_dev_password}"
 
 until mysqladmin -h"$DB_HOST" -uroot -p"$MYSQL_ROOT_PASSWORD" ping --silent >/dev/null 2>&1; do sleep 2; done
 
@@ -24,12 +22,10 @@ CREATE USER IF NOT EXISTS 'ops_operator'@'%' IDENTIFIED BY '${OPERATOR_PASSWORD}
 ALTER USER 'ops_operator'@'%' IDENTIFIED BY '${OPERATOR_PASSWORD}';
 CREATE USER IF NOT EXISTS 'ops_manager'@'%' IDENTIFIED BY '${MANAGER_PASSWORD}';
 ALTER USER 'ops_manager'@'%' IDENTIFIED BY '${MANAGER_PASSWORD}';
-CREATE USER IF NOT EXISTS 'ops_auditor'@'%' IDENTIFIED BY '${AUDITOR_PASSWORD}';
-ALTER USER 'ops_auditor'@'%' IDENTIFIED BY '${AUDITOR_PASSWORD}';
-CREATE USER IF NOT EXISTS 'ops_dba'@'%' IDENTIFIED BY '${DBA_PASSWORD}';
-ALTER USER 'ops_dba'@'%' IDENTIFIED BY '${DBA_PASSWORD}';
+DROP USER IF EXISTS 'ops_auditor'@'%', 'ops_dba'@'%';
+DROP ROLE IF EXISTS 'kampus_auditor_role', 'kampus_dba_role';
 
-CREATE ROLE IF NOT EXISTS 'kampus_app_role', 'kampus_staff_role', 'kampus_manager_role', 'kampus_auditor_role', 'kampus_dba_role';
+CREATE ROLE IF NOT EXISTS 'kampus_app_role', 'kampus_staff_role', 'kampus_manager_role';
 SQL
 
 until mysql -h"$DB_HOST" -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SELECT 1 FROM information_schema.views WHERE table_schema='kampus' AND table_name='v_presensi_harian'" 2>/dev/null | grep -q 1; do sleep 3; done
@@ -55,24 +51,17 @@ GRANT SELECT ON kampus.v_mahasiswa_ringkas TO 'kampus_staff_role';
 GRANT UPDATE (status) ON kampus.presensi TO 'kampus_staff_role';
 
 GRANT SELECT ON kampus.v_rekap_kehadiran TO 'kampus_manager_role';
-GRANT SELECT ON kampus.v_presensi_harian TO 'kampus_manager_role';
+GRANT SELECT ON kampus.v_presensi_harian TO 'kampus_manager_role' WITH GRANT OPTION;
 GRANT SELECT ON kampus.v_mahasiswa_ringkas TO 'kampus_manager_role';
 GRANT SELECT (kode_mk, nama_mk, sks, prodi, semester) ON kampus.mata_kuliah TO 'kampus_manager_role';
-
-GRANT SELECT ON kampus.audit_logs TO 'kampus_auditor_role';
-
-GRANT ALL PRIVILEGES ON kampus.* TO 'kampus_dba_role' WITH GRANT OPTION;
+GRANT SELECT ON kampus.audit_logs TO 'kampus_manager_role';
 
 GRANT 'kampus_app_role' TO 'kampus_app'@'%';
 GRANT 'kampus_staff_role' TO 'ops_operator'@'%';
 GRANT 'kampus_manager_role' TO 'ops_manager'@'%';
-GRANT 'kampus_auditor_role' TO 'ops_auditor'@'%';
-GRANT 'kampus_dba_role' TO 'ops_dba'@'%';
 SET DEFAULT ROLE 'kampus_app_role' TO 'kampus_app'@'%';
 SET DEFAULT ROLE 'kampus_staff_role' TO 'ops_operator'@'%';
 SET DEFAULT ROLE 'kampus_manager_role' TO 'ops_manager'@'%';
-SET DEFAULT ROLE 'kampus_auditor_role' TO 'ops_auditor'@'%';
-SET DEFAULT ROLE 'kampus_dba_role' TO 'ops_dba'@'%';
 FLUSH PRIVILEGES;
 SQL
 

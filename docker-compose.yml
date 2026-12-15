@@ -78,8 +78,6 @@ services:
       KAMPUS_MIGRATOR_PASSWORD: ${KAMPUS_MIGRATOR_PASSWORD:-kampus_migrator_dev_password}
       KAMPUS_OPS_OPERATOR_PASSWORD: ${KAMPUS_OPS_OPERATOR_PASSWORD:-ops_operator_dev_password}
       KAMPUS_OPS_MANAGER_PASSWORD: ${KAMPUS_OPS_MANAGER_PASSWORD:-ops_manager_dev_password}
-      KAMPUS_OPS_AUDITOR_PASSWORD: ${KAMPUS_OPS_AUDITOR_PASSWORD:-ops_auditor_dev_password}
-      KAMPUS_OPS_DBA_PASSWORD: ${KAMPUS_OPS_DBA_PASSWORD:-ops_dba_dev_password}
     volumes:
       - ./security/apply.sh:/apply.sh:ro
     entrypoint: ["bash", "/apply.sh"]

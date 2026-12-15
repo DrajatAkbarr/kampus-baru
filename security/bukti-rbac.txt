@@ -108,27 +108,38 @@
     SELECT dosen_id FROM mata_kuliah LIMIT 1
     ERROR 1143 (42000) at line 1: SELECT command denied to user 'ops_manager'@'localhost' for column 'dosen_id' in table 'mata_kuliah'
 
-=== D. ops_auditor (auditor: hanya baca audit_logs)
+=== D. ops_manager membaca audit_logs, tidak boleh mengubahnya
 
-[SESUAI] ops_auditor sebagai ops_auditor (harapan: BERHASIL, hasil: BERHASIL)
-    SELECT id, action, table_name, record_id, old_values, new_values FROM audit_logs ORDER BY id DESC LIMIT 4
-    
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    SELECT id, action, table_name, record_id FROM audit_logs ORDER BY id DESC LIMIT 4
+    +----+---------------+------------+-----------+
+    | id | action        | table_name | record_id |
+    +----+---------------+------------+-----------+
+    | 10 | login         | auth       | 3         |
+    |  9 | login         | auth       | 3         |
+    |  8 | isi_presensi  | pertemuan  | 193       |
+    |  7 | ubah_presensi | presensi   | 1027981   |
+    +----+---------------+------------+-----------+
 
-[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
     DELETE FROM audit_logs
-    ERROR 1142 (42000) at line 1: DELETE command denied to user 'ops_auditor'@'localhost' for table 'audit_logs'
+    ERROR 1142 (42000) at line 1: DELETE command denied to user 'ops_manager'@'localhost' for table 'audit_logs'
 
-[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
-    SELECT * FROM presensi LIMIT 1
-    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_auditor'@'localhost' for table 'presensi'
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
+    UPDATE audit_logs SET action = 'x' WHERE id = 1
+    ERROR 1142 (42000) at line 1: UPDATE command denied to user 'ops_manager'@'localhost' for table 'audit_logs'
 
-=== E. ops_dba (WITH GRANT OPTION: boleh meneruskan hak)
+=== E. WITH GRANT OPTION: manajer meneruskan hak view ke role staf, lalu mencabutnya
 
-[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
-    GRANT SELECT ON kampus.v_presensi_harian TO kampus_auditor_role
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
+    SELECT COUNT(*) AS baris FROM v_presensi_harian
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_operator'@'localhost' for table 'v_presensi_harian'
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    GRANT SELECT ON kampus.v_presensi_harian TO kampus_staff_role
     
 
-[SESUAI] ops_auditor sebagai ops_auditor (harapan: BERHASIL, hasil: BERHASIL)
+[SESUAI] ops_operator sebagai ops_operator (harapan: BERHASIL, hasil: BERHASIL)
     SELECT COUNT(*) AS baris FROM v_presensi_harian
     +-------+
     | baris |
@@ -136,13 +147,17 @@
     |   300 |
     +-------+
 
-[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
-    REVOKE SELECT ON kampus.v_presensi_harian FROM kampus_auditor_role
+[SESUAI] ops_manager sebagai ops_manager (harapan: BERHASIL, hasil: BERHASIL)
+    REVOKE SELECT ON kampus.v_presensi_harian FROM kampus_staff_role
     
 
-[SESUAI] ops_auditor sebagai ops_auditor (harapan: DITOLAK, hasil: DITOLAK)
+[SESUAI] ops_operator sebagai ops_operator (harapan: DITOLAK, hasil: DITOLAK)
     SELECT COUNT(*) AS baris FROM v_presensi_harian
-    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_auditor'@'localhost' for table 'v_presensi_harian'
+    ERROR 1142 (42000) at line 1: SELECT command denied to user 'ops_operator'@'localhost' for table 'v_presensi_harian'
+
+[SESUAI] ops_manager sebagai ops_manager (harapan: DITOLAK, hasil: DITOLAK)
+    GRANT SELECT ON kampus.presensi TO kampus_staff_role
+    ERROR 1142 (42000) at line 1: SELECT, GRANT command denied to user 'ops_manager'@'localhost' for table 'presensi'
 
 === F. REVOKE: cabut UPDATE(status) dari role staf
 
@@ -150,7 +165,7 @@
     UPDATE presensi SET status = status WHERE id_presensi = 1
     
 
-[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+[SESUAI] root sebagai root (harapan: BERHASIL, hasil: BERHASIL)
     REVOKE UPDATE (status) ON kampus.presensi FROM kampus_staff_role
     
 
@@ -158,7 +173,7 @@
     UPDATE presensi SET status = status WHERE id_presensi = 1
     ERROR 1142 (42000) at line 1: UPDATE command denied to user 'ops_operator'@'localhost' for table 'presensi'
 
-[SESUAI] ops_dba sebagai ops_dba (harapan: BERHASIL, hasil: BERHASIL)
+[SESUAI] root sebagai root (harapan: BERHASIL, hasil: BERHASIL)
     GRANT UPDATE (status) ON kampus.presensi TO kampus_staff_role
     
 
@@ -209,10 +224,10 @@
 | manajer    | role kampus_manager_role | SELECT           | v_rekap_kehadiran   |
 | manajer    | role kampus_manager_role | SELECT           | v_presensi_harian   |
 | manajer    | role kampus_manager_role | SELECT           | v_mahasiswa_ringkas |
+| manajer    | role kampus_manager_role | SELECT           | audit_logs          |
 | manajer    | role kampus_manager_role | SELECT(sks)      | mata_kuliah         |
 | manajer    | role kampus_manager_role | SELECT(prodi)    | mata_kuliah         |
 | manajer    | role kampus_manager_role | SELECT(nama_mk)  | mata_kuliah         |
 | manajer    | role kampus_manager_role | SELECT(semester) | mata_kuliah         |
 | manajer    | role kampus_manager_role | SELECT(kode_mk)  | mata_kuliah         |
-| auditor    | role kampus_auditor_role | SELECT           | audit_logs          |
 +------------+--------------------------+------------------+---------------------+
