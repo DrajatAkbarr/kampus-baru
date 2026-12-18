@@ -46,7 +46,7 @@ Isi ulang data dari awal:
 docker compose exec -e DB_USERNAME=kampus_migrator -e DB_PASSWORD=kampus_migrator_dev_password app php artisan kampus:generate --fresh
 ```
 
-Kata sandi bawaan hanya untuk pengembangan. Ganti lewat variabel `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan `APP_KEY`.
+Kata sandi bawaan hanya untuk pengembangan. Ganti lewat variabel `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `APP_KEY`, dan `KAMPUS_DATA_KEY`.
 
 ## Menjalankan tanpa Docker
 
@@ -87,7 +87,7 @@ Skema lengkap tanpa Laravel ada di `database/sql/schema.sql`.
 
 Distribusi status presensi: Hadir 905.623, Izin 31.457, Sakit 37.612, Alpa 56.393. Waktu generate sekitar 42 detik. Semua kunci asing valid (tidak ada presensi yatim).
 
-Nama kolom dan indeks sengaja sama dengan GA#1: `mahasiswa(nim, nama, jurusan, angkatan, kota_asal, tanggal_lahir)`, `mata_kuliah(kode_mk, nama_mk, sks, ...)`, `presensi(id_presensi, nim, kode_mk, pertemuan_ke, tanggal, status)`, serta tiga indeks `idx_presensi_mk_status`, `idx_mahasiswa_jurusan_angk_kota`, dan `idx_presensi_status_tanggal`. Kelima query GA#1 tetap bisa dijalankan; waktu pada data ini:
+Nama kolom dan indeks sengaja sama dengan GA#1 (kolom `tanggal_lahir` kini terenkripsi AES-256-CBC, lihat bagian Keamanan): `mahasiswa(nim, nama, jurusan, angkatan, kota_asal, tanggal_lahir)`, `mata_kuliah(kode_mk, nama_mk, sks, ...)`, `presensi(id_presensi, nim, kode_mk, pertemuan_ke, tanggal, status)`, serta tiga indeks `idx_presensi_mk_status`, `idx_mahasiswa_jurusan_angk_kota`, dan `idx_presensi_status_tanggal`. Kelima query GA#1 tetap bisa dijalankan; waktu pada data ini:
 
 | Query | Baris | Waktu |
 |---|---|---|
@@ -137,7 +137,7 @@ erDiagram
         varchar jurusan
         smallint angkatan
         varchar kota_asal
-        date tanggal_lahir
+        varbinary tanggal_lahir
     }
     mata_kuliah {
         char kode_mk PK
@@ -320,9 +320,12 @@ Skrip dan bukti ada di `security/`. Akun dan role dibuat otomatis oleh `docker c
 | Aspek | Ancaman | Penanggulangan |
 |---|---|---|
 | Confidentiality | Kebocoran hash kata sandi dan data pribadi (kota asal, tanggal lahir) lewat SQL injection | prepared statement dan validasi input, akun aplikasi tanpa akses ke `mysql.*`, kata sandi bcrypt, view tanpa kolom pribadi |
+| Confidentiality | Pembaca database (backup, dump, atau akun yang lolos hak akses) melihat tanggal lahir mahasiswa | kolom `tanggal_lahir` disimpan terenkripsi AES-256-CBC dengan IV acak per baris, kunci dari `KAMPUS_DATA_KEY` |
 | Confidentiality | Staf atau pimpinan membaca kolom yang bukan haknya | RBAC dengan hak per kolom dan view |
 | Integrity | Akun aplikasi yang diretas menghapus atau merusak data presensi | `kampus_app` tanpa DDL dan tanpa `DELETE` pada `presensi`, `CHECK` constraint, tabel `audit_logs` lewat trigger |
 | Availability | Data hilang karena salah hapus atau kerusakan disk | backup penuh dan binlog, PITR, throttle login dan penyimpanan presensi |
+
+**Enkripsi kolom:** `mahasiswa.tanggal_lahir` bertipe `VARBINARY(48)` berisi 16 byte IV acak diikuti hasil AES-256-CBC. Kunci diturunkan dengan `SHA2(KAMPUS_DATA_KEY, 256)` dan tidak disimpan di database. Aplikasi mengenkripsi dan mendekripsi lewat `app/Support/ColumnCipher.php` dan cast `app/Casts/EncryptedDate.php`; migrasi `2026_12_19_100000_encrypt_mahasiswa_tanggal_lahir.php` mengubah data yang sudah ada dengan `AES_ENCRYPT` MySQL. Format keduanya kompatibel, sehingga hasil enkripsi aplikasi bisa dibaca `AES_DECRYPT` di MySQL (server dijalankan dengan `--block-encryption-mode=aes-256-cbc`). Ganti kunci lewat `KAMPUS_DATA_KEY`; kunci yang hilang berarti kolom tidak dapat dibaca lagi. Kata sandi akun memakai bcrypt 12 ronde, dan cookie sesi dienkripsi Laravel (AES-256-CBC).
 
 **Akun database (least privilege):** aplikasi tidak memakai `root`.
 

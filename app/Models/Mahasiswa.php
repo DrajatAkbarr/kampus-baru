@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -19,7 +20,7 @@ class Mahasiswa extends Model
 
     protected function casts(): array
     {
-        return ['tanggal_lahir' => 'date', 'angkatan' => 'integer'];
+        return ['tanggal_lahir' => EncryptedDate::class, 'angkatan' => 'integer'];
     }
 
     public function krs(): HasMany

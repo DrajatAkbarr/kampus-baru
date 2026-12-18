@@ -22,6 +22,7 @@ x-app: &app
     CACHE_STORE: database
     QUEUE_CONNECTION: sync
     PHP_CLI_SERVER_WORKERS: "${PHP_WORKERS:-8}"
+    KAMPUS_DATA_KEY: ${KAMPUS_DATA_KEY:-kampus_dev_data_key}
     KAMPUS_THROTTLE_LOGIN: "${KAMPUS_THROTTLE_LOGIN:-10}"
     KAMPUS_THROTTLE_CHECKOUT: "${KAMPUS_THROTTLE_CHECKOUT:-20}"
 
@@ -29,7 +30,7 @@ services:
   db:
     image: mysql:8.4
     restart: unless-stopped
-    command: --log-bin=mysql-bin --binlog-format=ROW --server-id=1 --log-bin-trust-function-creators=1 --innodb-buffer-pool-size=1G --slow-query-log=ON --long-query-time=1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    command: --log-bin=mysql-bin --binlog-format=ROW --server-id=1 --log-bin-trust-function-creators=1 --innodb-buffer-pool-size=1G --slow-query-log=ON --long-query-time=1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --block-encryption-mode=aes-256-cbc
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
       MYSQL_DATABASE: kampus

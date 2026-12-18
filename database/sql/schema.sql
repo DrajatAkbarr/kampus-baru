@@ -23,7 +23,7 @@ CREATE TABLE `mahasiswa` (
   `jurusan` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
   `angkatan` smallint unsigned NOT NULL,
   `kota_asal` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `tanggal_lahir` date NOT NULL,
+  `tanggal_lahir` varbinary(48) NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`nim`),

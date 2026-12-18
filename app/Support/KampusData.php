@@ -287,7 +287,7 @@ class KampusData
                 'jurusan' => $jurusan,
                 'angkatan' => $angkatan,
                 'kota_asal' => $this->pick(self::KOTA),
-                'tanggal_lahir' => $lahir,
+                'tanggal_lahir' => ColumnCipher::encrypt($lahir),
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
