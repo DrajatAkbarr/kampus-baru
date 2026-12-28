@@ -309,6 +309,8 @@ Hasil uji pada 1.031.085 baris presensi:
 | RTO aktual | 22 detik (target 900 detik) |
 | Jumlah baris dan `CHECKSUM TABLE` setelah PITR | identik dengan sebelum bencana (presensi 1.051.085 baris) |
 
+Uji ulang: RTO 68 detik (21 Desember 2026) dan 38 detik (26 Desember 2026), data identik. Transkrip ada di [docs/bukti](docs/bukti).
+
 Image resmi `mysql:8.4` tidak membawa `mysqlbinlog`, jadi skrip mengekstraknya dari paket klien MySQL 8.4 resmi di dalam container uji (perlu internet).
 
 ## Keamanan
