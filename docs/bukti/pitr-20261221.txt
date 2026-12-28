@@ -1,0 +1,70 @@
+
+[2026-12-21 08:37:35] === 1. Menyiapkan server uji kampus-lab (MySQL 8.4, binary log ROW)
+mysqlbinlog: mysqlbinlog  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
+log_bin=1, binlog_format=ROW, server_id=2
+
+[2026-12-21 08:42:14] === 2. Memuat backup penuh produksi ke server uji: kampus-20261220-235836.sql.gz
+waktu restore backup penuh (1 juta baris): 67 detik
+presensi	1031085
+
+[2026-12-21 08:43:21] === 3. Backup penuh di server uji (mysqldump --single-transaction --routines --triggers)
+ukuran: 7028818 byte (6 MB), durasi: 4 detik
+posisi binlog saat backup: mysql-bin.000003 @ 738
+
+[2026-12-21 08:43:25] === 4. Menambah data setelah backup (presensi pertemuan ke-16 untuk 20.000 mahasiswa, penutupan pertemuan, koreksi status)
+presensi pertemuan 16	20000
+presensi total	1051085
+
+[2026-12-21 08:43:31] === 5. Menyimpan binary log dan mencatat kondisi sebelum bencana
+  mysql-bin.000001 181 byte
+  mysql-bin.000002 2981504 byte
+  mysql-bin.000003 756618 byte
+  mysql-bin.000004 158 byte
+kondisi sebelum bencana dicatat pada 2026-12-21 08:43:34:
+  kampus.dosen	156513727
+  kampus.krs	2446660648
+  kampus.mahasiswa	803901233
+  kampus.mata_kuliah	2971497773
+  kampus.pertemuan	671363644
+  kampus.presensi	1431210195
+  kampus.users	1191198711
+  krs	68739
+  mahasiswa	10501
+  presensi	1051085
+  users	363
+
+[2026-12-21 08:43:36] === 6. SIMULASI BENCANA: DROP TABLE presensi
+waktu bencana: 2026-12-21 08:43:36
+(tabel presensi sudah tidak ada, sesuai bencana yang disimulasikan)
+
+[2026-12-21 08:43:37] === 7. RECOVERY: restore backup penuh lalu PITR sampai tepat sebelum DROP TABLE
+[7a] restore backup penuh
+     selesai dalam 63 detik
+[7b] mencari posisi tepat sebelum DROP TABLE di binary log
+     DROP TABLE ada di mysql-bin.000004, stop-position = 235
+[7c] replay binary log dari mysql-bin.000003@738 sampai mysql-bin.000004@235
+     selesai dalam 3 detik
+
+[2026-12-21 08:44:45] === 8. Verifikasi jumlah baris dan CHECKSUM TABLE
+  kampus.dosen	156513727
+  kampus.krs	2446660648
+  kampus.mahasiswa	803901233
+  kampus.mata_kuliah	2971497773
+  kampus.pertemuan	671363644
+  kampus.presensi	1431210195
+  kampus.users	1191198711
+  krs	68739
+  mahasiswa	10501
+  presensi	1051085
+  users	363
+
+[2026-12-21 08:44:47] === RINGKASAN
+backup penuh        : 7028818 byte, 4 detik (posisi mysql-bin.000003@738)
+kondisi dicatat     : 2026-12-21 08:43:34
+waktu bencana       : 2026-12-21 08:43:36 (DROP TABLE presensi)
+restore backup penuh: 63 detik
+replay binary log   : 3 detik
+RTO aktual          : 68 detik (target 900 detik)
+RTO                 : MEMENUHI target
+data setelah PITR   : SAMA (jumlah baris dan checksum identik dengan sebelum bencana)
+arsip uji           : /home/panji/kampus-backup/pitr-demo-20261221-083735
